@@ -2,7 +2,7 @@
 
 Hyprland plugin experiment for smart alternating split direction.
 
-Initial milestone: a minimal loadable plugin that verifies the Hyprland plugin API version and shows load/unload notifications.
+Current milestone: hooks Hyprland's layout target creation and preselects the next dwindle split direction. Normal-shaped focused tiles alternate between left/right and up/down splits; very wide/tall tiles force the saner split axis.
 
 ## NixOS dev shell
 
@@ -38,6 +38,22 @@ cmake --build build
 hyprctl plugin load "$(pwd)/togglesplit.so"
 hyprctl plugin unload "$(pwd)/togglesplit.so"
 ```
+
+## Configuration
+
+```ini
+plugin:togglesplit {
+    enabled = true
+    wide_ratio = 1.35
+    tall_ratio = 1.35
+}
+```
+
+Behavior:
+
+- focused tile wider than `wide_ratio`: preselect left/right split
+- focused tile taller than `tall_ratio`: preselect up/down split
+- otherwise: alternate between left/right and up/down
 
 ## hyprpm
 
