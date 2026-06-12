@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
+
+SYSTEM_NIXPKGS=$(nix registry list | awk '/^system flake:nixpkgs / { sub("path:", "", $3); print $3 }')
+
+nix develop --override-input nixpkgs "path:$SYSTEM_NIXPKGS" --command bash -lc 'make clean && make'
+
+hyprctl plugin unload "$(pwd)/togglesplit.so" >/dev/null 2>&1 || true
+hyprctl plugin load "$(pwd)/togglesplit.so"
+hyprctl reload
+hyprctl plugin list
+
+echo
+echo "Test: go to workspace 1 and press SUPER+ENTER repeatedly to open Ghostty." 
+echo "Expected: normal tiles alternate left/right and up/down; very wide/tall tiles choose the sane axis."

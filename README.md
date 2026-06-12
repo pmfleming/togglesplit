@@ -39,6 +39,12 @@ hyprctl plugin load "$(pwd)/togglesplit.so"
 hyprctl plugin unload "$(pwd)/togglesplit.so"
 ```
 
+On this NixOS machine, rebuild/reload and test with Ghostty via `SUPER+ENTER`:
+
+```sh
+./scripts/test-reload
+```
+
 ## Configuration
 
 ```ini
