@@ -1,0 +1,11 @@
+[repository]
+name = "togglesplit"
+authors = ["pmfleming"]
+
+[togglesplit]
+description = "Smart alternating split direction for Hyprland"
+authors = ["pmfleming"]
+output = "togglesplit.so"
+build = [
+    "make all",
+]
