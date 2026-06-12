@@ -27,33 +27,47 @@ static struct {
     SP<Config::Values::CBoolValue>  enabled;
     SP<Config::Values::CFloatValue> wideRatio;
     SP<Config::Values::CFloatValue> tallRatio;
+    SP<Config::Values::CFloatValue> minWidth;
+    SP<Config::Values::CFloatValue> minHeight;
 } configValues;
 
 static SplitAxis g_lastAxis = SplitAxis::Vertical;
+
+static SplitAxis alternateAxis() {
+    return g_lastAxis == SplitAxis::Horizontal ? SplitAxis::Vertical : SplitAxis::Horizontal;
+}
 
 static SplitAxis chooseAxisFromFocusedWindow() {
     const auto FOCUSED = Desktop::focusState()->window();
 
     // No usable focused tile yet: start with horizontal, then alternate.
     if (!FOCUSED || FOCUSED->m_isFloating || !FOCUSED->m_isMapped)
-        return g_lastAxis == SplitAxis::Horizontal ? SplitAxis::Vertical : SplitAxis::Horizontal;
+        return alternateAxis();
 
     const auto BOX = FOCUSED->getWindowMainSurfaceBox();
 
     if (BOX.w <= 0 || BOX.h <= 0)
-        return g_lastAxis == SplitAxis::Horizontal ? SplitAxis::Vertical : SplitAxis::Horizontal;
+        return alternateAxis();
 
     const float ASPECT = BOX.w / BOX.h;
 
-    // Sanity checks: avoid making already-wide windows shorter or already-tall windows thinner.
+    SplitAxis   axis;
+
+    // Shape checks: avoid making already-wide windows shorter or already-tall windows thinner.
     if (ASPECT >= configValues.wideRatio->value())
-        return SplitAxis::Horizontal;
+        axis = SplitAxis::Horizontal;
+    else if ((1.F / ASPECT) >= configValues.tallRatio->value())
+        axis = SplitAxis::Vertical;
+    else
+        axis = alternateAxis();
 
-    if ((1.F / ASPECT) >= configValues.tallRatio->value())
-        return SplitAxis::Vertical;
+    // Optional minimum-size checks. Defaults are 0, so this is disabled unless configured.
+    if (axis == SplitAxis::Horizontal && configValues.minWidth->value() > 0.F && BOX.w / 2.F < configValues.minWidth->value())
+        axis = SplitAxis::Vertical;
+    else if (axis == SplitAxis::Vertical && configValues.minHeight->value() > 0.F && BOX.h / 2.F < configValues.minHeight->value())
+        axis = SplitAxis::Horizontal;
 
-    // Normal-ish rectangle: alternate axes.
-    return g_lastAxis == SplitAxis::Horizontal ? SplitAxis::Vertical : SplitAxis::Horizontal;
+    return axis;
 }
 
 static void preselectForNextTarget(SP<Layout::ITarget> target) {
@@ -95,10 +109,16 @@ APICALL EXPORT PLUGIN_DESCRIPTION_INFO PLUGIN_INIT(HANDLE handle) {
                                                                       Config::Values::SFloatValueOptions{.min = 1.0F, .max = 10.0F});
     configValues.tallRatio = makeShared<Config::Values::CFloatValue>("plugin:togglesplit:tall_ratio", "Force up/down splits when focused tile is taller than this ratio.", 1.35F,
                                                                       Config::Values::SFloatValueOptions{.min = 1.0F, .max = 10.0F});
+    configValues.minWidth  = makeShared<Config::Values::CFloatValue>("plugin:togglesplit:min_width", "Avoid left/right splits that would make a tile narrower than this. 0 disables.", 0.F,
+                                                                     Config::Values::SFloatValueOptions{.min = 0.F, .max = 10000.F});
+    configValues.minHeight = makeShared<Config::Values::CFloatValue>("plugin:togglesplit:min_height", "Avoid up/down splits that would make a tile shorter than this. 0 disables.", 0.F,
+                                                                     Config::Values::SFloatValueOptions{.min = 0.F, .max = 10000.F});
 
     HyprlandAPI::addConfigValueV2(PHANDLE, configValues.enabled);
     HyprlandAPI::addConfigValueV2(PHANDLE, configValues.wideRatio);
     HyprlandAPI::addConfigValueV2(PHANDLE, configValues.tallRatio);
+    HyprlandAPI::addConfigValueV2(PHANDLE, configValues.minWidth);
+    HyprlandAPI::addConfigValueV2(PHANDLE, configValues.minHeight);
 
     auto FNS = HyprlandAPI::findFunctionsByName(PHANDLE, "newTarget");
     for (auto& fn : FNS) {
@@ -121,7 +141,7 @@ APICALL EXPORT PLUGIN_DESCRIPTION_INFO PLUGIN_INIT(HANDLE handle) {
 
     HyprlandAPI::addNotification(PHANDLE, "[togglesplit] loaded", CHyprColor{0.2, 1.0, 0.2, 1.0}, 3000);
 
-    return {"togglesplit", "Smart alternating split direction for Hyprland", "pmfleming", "0.2.0"};
+    return {"togglesplit", "Smart alternating split direction for Hyprland", "pmfleming", "0.3.0"};
 }
 
 APICALL EXPORT void PLUGIN_EXIT() {

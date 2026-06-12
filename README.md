@@ -52,6 +52,8 @@ plugin:togglesplit {
     enabled = true
     wide_ratio = 1.35
     tall_ratio = 1.35
+    min_width = 0
+    min_height = 0
 }
 ```
 
@@ -60,6 +62,7 @@ Behavior:
 - focused tile wider than `wide_ratio`: preselect left/right split
 - focused tile taller than `tall_ratio`: preselect up/down split
 - otherwise: alternate between left/right and up/down
+- `min_width` / `min_height` are optional safeguards; `0` disables them
 
 ## hyprpm
 
