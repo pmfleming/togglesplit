@@ -5,7 +5,7 @@ cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
 SYSTEM_NIXPKGS=$(nix registry list | awk '/^system flake:nixpkgs / { sub("path:", "", $3); print $3 }')
 
-nix develop --override-input nixpkgs "path:$SYSTEM_NIXPKGS" --command bash -lc 'make clean && make'
+nix develop --override-input nixpkgs "path:$SYSTEM_NIXPKGS" --command bash -lc 'make clean all'
 
 hyprctl plugin unload "$(pwd)/togglesplit.so" >/dev/null 2>&1 || true
 hyprctl plugin load "$(pwd)/togglesplit.so"

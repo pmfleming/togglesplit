@@ -25,13 +25,6 @@ make
 make
 ```
 
-or:
-
-```sh
-cmake -B build
-cmake --build build
-```
-
 ## Test load
 
 ```sh
